@@ -308,6 +308,8 @@ $("savesched").addEventListener("click", () => {
 });
 
 if (key) { show(true); load().catch(handleErr); } else show(false);
+// Pick up changes made from the other phone whenever the page comes back into view
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && key && !demo && !busy) load().catch(handleErr); });
 }
 </script>
 </body>
