@@ -95,7 +95,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anyw
         <button class="act" data-bonus="Bonus 30 minutes" type="button">+30 min today</button>
         <button class="act" data-bonus="Bonus 1 hour" type="button">+1 hour today</button>
         <button class="act alt" id="lock" type="button">Lock for today</button>
-        <button class="act alt" id="vac" type="button">Vacation mode</button>
+        <button class="act alt" id="trav" type="button">Travel mode</button>
       </div>
       <p class="note">Changes reach the Switch in about a minute. It needs to be on Wi-Fi.</p>
     </section>
@@ -112,6 +112,18 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anyw
       <p id="schederr" class="err"></p>
       <button class="save" id="savesched" type="button">Save schedule</button>
       <p class="note">The Switch gets checked every 20 minutes from 5 AM to 10 PM, so a new open time starts within about 20 minutes. Closing at the last time of the day is exact.</p>
+    </section>
+    <section>
+      <h2>Travel mode</h2>
+      <p class="note">For trips without Wi-Fi. Instead of open times, the Switch uses Nintendo's built-in rules, which keep working offline. Turn it on at home while the Switch is still on Wi-Fi, and wait for Done before you leave. Turn it off when you're back.</p>
+      <div class="lab">Minutes per day</div>
+      <div class="row"><input type="number" id="tmin" min="0" max="360" step="5" aria-label="Travel minutes per day"><span>min</span></div>
+      <div class="lab">Locked in the morning until</div>
+      <div class="row"><input type="time" id="tmorn" min="05:00" max="09:00" aria-label="Morning lock until"><span class="note">5 to 9 AM</span></div>
+      <div class="lab">Bedtime</div>
+      <div class="row"><input type="time" id="tbed" min="16:00" max="23:00" aria-label="Bedtime"><span class="note">4 to 11 PM</span></div>
+      <p id="traverr" class="err"></p>
+      <button class="save" id="travbtn" type="button">Turn on travel mode</button>
     </section>
     <section style="border:0">
       <button class="link" id="forget" type="button">Disconnect this phone</button>
@@ -147,7 +159,7 @@ async function gh(path, opts = {}) {
   return r.status === 204 ? null : r.json();
 }
 
-const SAMPLE_SETTINGS = {timezone: "America/Los_Angeles", weekdays: [{start:"06:00",end:"06:30"},{start:"16:30",end:"17:30"}], weekends: [{start:"08:00",end:"09:00"},{start:"16:30",end:"17:30"}], daily_minutes: [{from:"2026-12-05",minutes:75},{from:"2026-12-12",minutes:60}], vacation:false, locked_today:""};
+const SAMPLE_SETTINGS = {timezone: "America/Los_Angeles", weekdays: [{start:"06:00",end:"06:30"},{start:"16:30",end:"17:30"}], weekends: [{start:"08:00",end:"09:00"},{start:"16:30",end:"17:30"}], daily_minutes: [{from:"2026-12-05",minutes:75},{from:"2026-12-12",minutes:60}], travel:{on:false,minutes:60,morning:"08:00",bedtime:"19:00"}, locked_today:""};
 const SAMPLE_STATUS = {updated: new Date().toISOString(), device: "Sample Switch", open_now: false, sentence: "Locked until 4:30 PM", budget: 75, played: 25, left: 50, bonus: null, vacation: false, locked_today: false};
 
 async function load() {
@@ -167,7 +179,10 @@ function render() {
   drawDial(today, n.min);
   const locked = settings.locked_today === n.date;
   $("lock").textContent = locked ? "Undo lock" : "Lock for today"; $("lock").classList.toggle("on", locked);
-  $("vac").textContent = settings.vacation ? "Vacation is ON" : "Vacation mode"; $("vac").classList.toggle("on", !!settings.vacation);
+  const tr = settings.travel || {on: false, minutes: 60, morning: "08:00", bedtime: "19:00"};
+  $("trav").textContent = tr.on ? "Travel is ON" : "Travel mode"; $("trav").classList.toggle("on", !!tr.on);
+  $("tmin").value = tr.minutes; $("tmorn").value = tr.morning; $("tbed").value = tr.bedtime;
+  $("travbtn").textContent = tr.on ? "Turn off travel mode" : "Turn on travel mode";
   renderSched();
 }
 
@@ -254,7 +269,20 @@ $("demo").addEventListener("click", () => { demo = true; load(); show(true); });
 $("refresh").addEventListener("click", () => send("Status", "Checking the Switch"));
 document.querySelectorAll("[data-bonus]").forEach(b => b.addEventListener("click", () => send(b.dataset.bonus, "Adding bonus time")));
 $("lock").addEventListener("click", () => { const d = nowParts().date, on = settings.locked_today === d; saveSettings(s => s.locked_today = on ? "" : d, on ? "Undoing the lock" : "Locking for today"); });
-$("vac").addEventListener("click", () => { const on = !settings.vacation; saveSettings(s => s.vacation = on, on ? "Turning on vacation mode" : "Turning off vacation mode"); });
+function toggleTravel() {
+  const on = !(settings.travel && settings.travel.on);
+  const t = {on, minutes: Number($("tmin").value), morning: $("tmorn").value, bedtime: $("tbed").value};
+  let err = "";
+  if (on) {
+    if (!(t.minutes >= 0 && t.minutes <= 360)) err = "Minutes need to be between 0 and 360.";
+    else if (!t.morning || t.morning < "05:00" || t.morning > "09:00") err = "Nintendo allows a morning lock until 5 to 9 AM.";
+    else if (!t.bedtime || t.bedtime < "16:00" || t.bedtime > "23:00") err = "Nintendo allows a bedtime between 4 and 11 PM.";
+  }
+  $("traverr").textContent = err; if (err) { $("tmin").scrollIntoView({block: "center"}); return; }
+  saveSettings(s => s.travel = on ? t : {...(s.travel || t), on: false}, on ? "Turning on travel mode" : "Turning off travel mode");
+}
+$("trav").addEventListener("click", toggleTravel);
+$("travbtn").addEventListener("click", toggleTravel);
 $("forget").addEventListener("click", () => { try { localStorage.removeItem("switchKey"); } catch (e) {} key = ""; demo = false; show(false); });
 
 $("main").addEventListener("input", ev => {
