@@ -106,11 +106,12 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anyw
       <div class="lab">Weekends (Sat and Sun)</div><div id="we"></div>
       <button class="add" data-add="weekends" type="button">+ Add a time</button>
       <div class="lab">Minutes per day</div>
-      <p class="note">One total for the whole day. He picks how to split it between the open times.</p>
+      <p class="note">One total for the whole day. He picks how to split it between the open times. Opening a time never adds minutes, so if he's used them all it stays locked.</p>
       <div id="steps"></div>
       <button class="add" id="addstep" type="button">+ Add a step down</button>
       <p id="schederr" class="err"></p>
       <button class="save" id="savesched" type="button">Save schedule</button>
+      <p class="note">The Switch gets checked every 20 minutes from 5 AM to 10 PM, so a new open time starts within about 20 minutes. Closing at the last time of the day is exact.</p>
     </section>
     <section style="border:0">
       <button class="link" id="forget" type="button">Disconnect this phone</button>
