@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Switch Remote">
+<meta name="robots" content="noindex">
+<title>Switch Remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm parent tool, friendly not childish
+   IDEA a day dial, like a kitchen timer that shows the whole day
+   PICTURE 24 hour ring with play windows as arcs and a now dot, minutes left in the middle
+   COLOUR grape dominant, soft lilac support, coral accent for now
+   TYPE Fredoka headings, Nunito Sans body
+   LAYOUT one column, dial on top, big buttons, schedule editor below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14111d);--ink:light-dark(#1f1b2e,#f1eefa);--mut:light-dark(#6b6680,#a39fb5);
+--grape:light-dark(#5b3fd6,#9b89ff);--soft:light-dark(#efebff,#231e38);--line:light-dark(#e4e0ef,#2f2a45);
+--coral:light-dark(#f2553a,#ff7e63);--card:light-dark(#ffffff,#1b1728);--on:light-dark(#ffffff,#14111d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:22px}h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.hero{background:var(--soft);padding:8px 0 22px}
+.dial{display:block;width:min(300px,80vw);height:auto;margin:0 auto}
+.pill{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;font-size:17px;margin-top:10px;text-align:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.dot.open{background:var(--grape)}
+.upd{display:flex;justify-content:center;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin-top:6px}
+button,.btn{font:inherit;font-weight:700;border-radius:14px;border:0;min-height:48px;padding:10px 16px;cursor:pointer;color:var(--ink);background:var(--soft)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.link{background:none;min-height:44px;padding:8px;color:var(--grape);text-decoration:underline}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.act{background:var(--grape);color:var(--on);font-size:17px;min-height:64px}
+.act.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.act.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+section{padding:24px 0;border-bottom:1px solid var(--line)}
+.lab{font-weight:700;margin:16px 0 6px}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.row span{color:var(--mut)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;min-height:46px;padding:8px 10px}
+input[type=time],input[type=date]{flex:1 1 0;width:0;padding:8px 6px}input[type=number]{width:4.2em;flex:none}
+.x{background:none;color:var(--mut);min-width:40px;padding:0;font-size:22px;flex:none}
+.add{background:none;color:var(--grape);padding:6px 0}
+.save{width:100%;background:var(--grape);color:var(--on);margin-top:14px;font-size:17px}
+.note{color:var(--mut);font-size:14px}
+.err{color:var(--coral);font-weight:700}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,520px);background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;font-weight:700;display:none;z-index:5}
+.steps{padding-left:22px}.steps li{margin-bottom:8px}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.hidden{display:none}
+.d-ring{stroke:var(--line)}.d-win{stroke:var(--grape)}.d-tick{stroke:var(--mut)}.d-mut{fill:var(--mut);font-family:"Nunito Sans",sans-serif}.d-now{fill:var(--coral);stroke:var(--bg)}.d-ink{fill:var(--ink)}
+@media (prefers-reduced-motion:no-preference){#now{transition:transform .6s ease}}
+</style>
+</head>
+<body>
+<div id="setup" class="wrap hidden">
+  <header><h1>Switch Remote</h1></header>
+  <h2>Connect this phone</h2>
+  <p>This page needs a private key from GitHub so it can change the Switch schedule. You only do this once per phone.</p>
+  <ol class="steps">
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new key page</a> and sign in.</li>
+    <li>Name it <code>Switch Remote</code> and set Expiration to the longest option.</li>
+    <li>Under Repository access pick <b>Only select repositories</b> and choose <code>switch-timer</code>.</li>
+    <li>Under Permissions, Repository, set <b>Actions</b> and <b>Contents</b> to <b>Read and write</b>.</li>
+    <li>Tap Generate token, copy it, and paste it below.</li>
+  </ol>
+  <form id="keyform">
+    <input id="key" type="password" autocomplete="off" placeholder="Paste key here" style="width:100%">
+    <button class="save" type="submit">Connect</button>
+  </form>
+  <p id="keyerr" class="err"></p>
+  <button class="link" id="demo" type="button">Look around with sample data first</button>
+</div>
+
+<div id="main" class="hidden">
+  <div class="hero">
+    <div class="wrap">
+      <header><h1 id="dev">Switch</h1><button class="link" id="refresh" type="button">Refresh</button></header>
+      <svg class="dial" id="dial" viewBox="0 0 300 300" role="img" aria-label="Today's play windows"></svg>
+      <div class="pill"><span class="dot" id="dot"></span><span id="sentence">Loading</span></div>
+      <div class="upd"><span id="upd"></span></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <section>
+      <h2>Quick changes</h2>
+      <div class="grid">
+        <button class="act" data-bonus="Bonus 30 minutes" type="button">+30 min today</button>
+        <button class="act" data-bonus="Bonus 1 hour" type="button">+1 hour today</button>
+        <button class="act alt" id="lock" type="button">Lock for today</button>
+        <button class="act alt" id="vac" type="button">Vacation mode</button>
+      </div>
+      <p class="note">Changes reach the Switch in about a minute. It needs to be on Wi-Fi.</p>
+    </section>
+    <section>
+      <h2>Schedule</h2>
+      <div class="lab">Weekdays (Mon to Fri)</div><div id="wd"></div>
+      <button class="add" data-add="weekdays" type="button">+ Add a time</button>
+      <div class="lab">Weekends (Sat and Sun)</div><div id="we"></div>
+      <button class="add" data-add="weekends" type="button">+ Add a time</button>
+      <div class="lab">Minutes per day</div>
+      <p class="note">One total for the whole day. He picks how to split it between the open times.</p>
+      <div id="steps"></div>
+      <button class="add" id="addstep" type="button">+ Add a step down</button>
+      <p id="schederr" class="err"></p>
+      <button class="save" id="savesched" type="button">Save schedule</button>
+    </section>
+    <section style="border:0">
+      <button class="link" id="forget" type="button">Disconnect this phone</button>
+    </section>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const OWNER = "sydneynolanddesign-oss", REPO = "switch-timer", WF = "switch-timer.yml";
+const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const $ = id => document.getElementById(id);
+let key = "", demo = false, settings = null, sha = "", status = null, draft = null, busy = false;
+try { key = localStorage.getItem("switchKey") || ""; } catch (e) {}
+
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const enc = s => { let o = ""; new TextEncoder().encode(s).forEach(b => o += String.fromCharCode(b)); return btoa(o); };
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const fmt = t => { let [h, m] = t.split(":").map(Number); const ap = h < 12 ? "AM" : "PM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${ap}`; };
+const tz = () => settings?.timezone || "America/Los_Angeles";
+const nowParts = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz(), year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false, weekday:"short"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {date: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute), weekend: p.weekday === "Sat" || p.weekday === "Sun"};
+};
+function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); if (ms) t._h = setTimeout(() => t.style.display = "none", ms); }
+
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, {cache: "no-store", ...opts, headers: {Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {})}});
+  if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.key = true; throw e; }
+  if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+
+const SAMPLE_SETTINGS = {timezone: "America/Los_Angeles", weekdays: [{start:"06:00",end:"06:30"},{start:"16:30",end:"17:30"}], weekends: [{start:"08:00",end:"09:00"},{start:"16:30",end:"17:30"}], daily_minutes: [{from:"2026-12-05",minutes:75},{from:"2026-12-12",minutes:60}], vacation:false, locked_today:""};
+const SAMPLE_STATUS = {updated: new Date().toISOString(), device: "Sample Switch", open_now: false, sentence: "Locked until 4:30 PM", budget: 75, played: 25, left: 50, bonus: null, vacation: false, locked_today: false};
+
+async function load() {
+  if (demo) { settings = structuredClone(SAMPLE_SETTINGS); status = structuredClone(SAMPLE_STATUS); render(); return; }
+  const [s, st] = await Promise.all([gh("/contents/settings.json?ref=main"), gh("/contents/status.json?ref=status").catch(e => { if (e.key) throw e; return null; })]);
+  sha = s.sha; settings = JSON.parse(dec(s.content)); status = st ? JSON.parse(dec(st.content)) : null;
+  render();
+}
+
+function render() {
+  draft = structuredClone(settings);
+  const n = nowParts(), today = n.weekend ? settings.weekends : settings.weekdays;
+  $("dev").textContent = status?.device || "Switch";
+  $("sentence").textContent = status?.sentence || "No check yet";
+  $("dot").classList.toggle("open", !!status?.open_now);
+  $("upd").textContent = status ? "Last checked " + new Date(status.updated).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
+  drawDial(today, n.min);
+  const locked = settings.locked_today === n.date;
+  $("lock").textContent = locked ? "Undo lock" : "Lock for today"; $("lock").classList.toggle("on", locked);
+  $("vac").textContent = settings.vacation ? "Vacation is ON" : "Vacation mode"; $("vac").classList.toggle("on", !!settings.vacation);
+  renderSched();
+}
+
+function drawDial(wins, nowMin) {
+  const C = 150, R = 118, ang = m => (m / 1440) * 2 * Math.PI - Math.PI / 2, pt = (m, r) => [C + r * Math.cos(ang(m)), C + r * Math.sin(ang(m))];
+  const arc = (a, b) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${b - a > 720 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  const left = status?.left, big = status?.vacation ? "Free" : left == null ? "--" : left;
+  const sub = status?.vacation ? "vacation mode" : left == null ? "minutes left" : `min left of ${status.budget + (status.bonus > 0 ? status.bonus : 0)}`;
+  const labels = [[0, "12a"], [360, "6a"], [720, "12p"], [1080, "6p"]].map(([m, t]) => { const [x, y] = pt(m, R - 30); return `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" class="d-mut">${t}</text>`; }).join("");
+  const ticks = Array.from({length: 24}, (_, h) => { const [x1, y1] = pt(h * 60, R + 16), [x2, y2] = pt(h * 60, R + (h % 6 ? 20 : 24)); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="d-tick" stroke-width="${h % 6 ? 1 : 2}"/>`; }).join("");
+  const [nx, ny] = pt(nowMin, R);
+  $("dial").innerHTML = `<circle cx="${C}" cy="${C}" r="${R}" fill="none" class="d-ring" stroke-width="18"/>` +
+    wins.map(w => `<path d="${arc(toMin(w.start), toMin(w.end))}" fill="none" class="d-win" stroke-width="18" stroke-linecap="round"/>`).join("") +
+    ticks + labels +
+    `<circle id="now" cx="${nx}" cy="${ny}" r="10" class="d-now" stroke-width="4"/>` +
+    `<text x="${C}" y="${C + 8}" text-anchor="middle" class="big d-ink" font-size="56">${esc(big)}</text>` +
+    `<text x="${C}" y="${C + 34}" text-anchor="middle" font-size="14" class="d-mut">${esc(sub)}</text>`;
+}
+
+function renderSched() {
+  const winRows = k => draft[k].map((w, i) => `<div class="row"><input type="time" value="${esc(w.start)}" data-k="${k}" data-i="${i}" data-f="start" aria-label="Opens"><span>to</span><input type="time" value="${esc(w.end)}" data-k="${k}" data-i="${i}" data-f="end" aria-label="Closes"><button class="x" data-del="${k}" data-i="${i}" type="button" aria-label="Remove">×</button></div>`).join("") || `<p class="note">Locked all day.</p>`;
+  $("wd").innerHTML = winRows("weekdays"); $("we").innerHTML = winRows("weekends");
+  $("steps").innerHTML = draft.daily_minutes.map((s, i) => `<div class="row"><span>From</span><input type="date" value="${esc(s.from)}" data-s="${i}" data-f="from" aria-label="Starting date"><input type="number" min="0" max="360" step="5" value="${esc(s.minutes)}" data-s="${i}" data-f="minutes" aria-label="Minutes"><span>min</span>${draft.daily_minutes.length > 1 ? `<button class="x" data-delstep="${i}" type="button" aria-label="Remove">×</button>` : ""}</div>`).join("");
+}
+
+function checkDraft() {
+  for (const k of ["weekdays", "weekends"]) for (const w of draft[k]) {
+    if (!w.start || !w.end) return "Every time needs a start and an end.";
+    if (toMin(w.start) >= toMin(w.end)) return `${fmt(w.start)} to ${fmt(w.end)} ends before it starts.`;
+  }
+  for (const s of draft.daily_minutes) { if (!s.from) return "Every step needs a date."; if (!(s.minutes >= 0 && s.minutes <= 360)) return "Minutes need to be between 0 and 360."; }
+  return "";
+}
+
+async function waitForRun(t0) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 6000));
+    const runs = await gh(`/actions/workflows/${WF}/runs?per_page=5&event=workflow_dispatch`);
+    const run = runs.workflow_runs.find(r => new Date(r.created_at).getTime() >= t0 - 10000);
+    if (run && run.status === "completed") return run.conclusion;
+  }
+  return "timeout";
+}
+
+async function send(action, label) {
+  if (busy) return; busy = true; document.querySelectorAll("button").forEach(b => b.disabled = true);
+  toast(`${label}. Sending to the Switch, this takes about a minute.`);
+  try {
+    if (demo) { await new Promise(r => setTimeout(r, 1200)); toast("Sample mode, nothing was sent.", 3000); return; }
+    const t0 = Date.now();
+    await gh(`/actions/workflows/${WF}/dispatches`, {method: "POST", body: JSON.stringify({ref: "main", inputs: {action}})});
+    const result = await waitForRun(t0);
+    await load();
+    toast(result === "success" ? "Done. The Switch is updated." : "That didn't go through. Try again in a minute, or tell Claude.", 5000);
+  } catch (e) { handleErr(e); }
+  finally { busy = false; document.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+
+async function saveSettings(change, label) {
+  if (demo) { change(settings); render(); return send("Follow schedule", label); }
+  try {
+    const s = await gh("/contents/settings.json?ref=main");
+    const fresh = JSON.parse(dec(s.content)); change(fresh);
+    await gh("/contents/settings.json", {method: "PUT", body: JSON.stringify({message: label, content: enc(JSON.stringify(fresh, null, 2) + "\n"), sha: s.sha, branch: "main"})});
+    settings = fresh; render();
+    await send("Follow schedule", label);
+  } catch (e) { handleErr(e); }
+}
+
+function handleErr(e) {
+  if (e.key) { toast("The key isn't working anymore. Connect again.", 6000); show(false); }
+  else toast("Couldn't reach GitHub. Check your connection and try again.", 6000);
+}
+
+function show(connected) { $("setup").classList.toggle("hidden", connected); $("main").classList.toggle("hidden", !connected); }
+
+$("keyform").addEventListener("submit", async ev => {
+  ev.preventDefault(); key = $("key").value.trim(); demo = false; $("keyerr").textContent = "";
+  if (!key) return;
+  try { await load(); try { localStorage.setItem("switchKey", key); } catch (e) {} $("key").value = ""; show(true); }
+  catch (e) { $("keyerr").textContent = e.key || e.status === 404 ? "That key didn't work. Check that it can see switch-timer with Actions and Contents set to Read and write." : "Couldn't reach GitHub. Try again."; }
+});
+$("demo").addEventListener("click", () => { demo = true; load(); show(true); });
+$("refresh").addEventListener("click", () => send("Status", "Checking the Switch"));
+document.querySelectorAll("[data-bonus]").forEach(b => b.addEventListener("click", () => send(b.dataset.bonus, "Adding bonus time")));
+$("lock").addEventListener("click", () => { const d = nowParts().date, on = settings.locked_today === d; saveSettings(s => s.locked_today = on ? "" : d, on ? "Undoing the lock" : "Locking for today"); });
+$("vac").addEventListener("click", () => { const on = !settings.vacation; saveSettings(s => s.vacation = on, on ? "Turning on vacation mode" : "Turning off vacation mode"); });
+$("forget").addEventListener("click", () => { try { localStorage.removeItem("switchKey"); } catch (e) {} key = ""; demo = false; show(false); });
+
+$("main").addEventListener("input", ev => {
+  const t = ev.target;
+  if (t.dataset.k) draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
+  if (t.dataset.s) draft.daily_minutes[t.dataset.s][t.dataset.f] = t.dataset.f === "minutes" ? Number(t.value) : t.value;
+});
+$("main").addEventListener("click", ev => {
+  const t = ev.target;
+  if (t.dataset.add) { draft[t.dataset.add].push({start: "16:30", end: "17:30"}); renderSched(); }
+  if (t.dataset.del) { draft[t.dataset.del].splice(t.dataset.i, 1); renderSched(); }
+  if (t.dataset.delstep) { draft.daily_minutes.splice(t.dataset.delstep, 1); renderSched(); }
+});
+$("addstep").addEventListener("click", () => {
+  const last = draft.daily_minutes[draft.daily_minutes.length - 1], d = new Date(last.from + "T12:00:00"); d.setDate(d.getDate() + 7);
+  draft.daily_minutes.push({from: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, minutes: Math.max(0, last.minutes - 15)}); renderSched();
+});
+$("savesched").addEventListener("click", () => {
+  const err = checkDraft(); $("schederr").textContent = err; if (err) return;
+  const sort = a => a.sort((x, y) => toMin(x.start) - toMin(y.start));
+  const d = structuredClone(draft);
+  saveSettings(s => { s.weekdays = sort(d.weekdays); s.weekends = sort(d.weekends); s.daily_minutes = d.daily_minutes.sort((x, y) => x.from.localeCompare(y.from)); }, "Saving the schedule");
+});
+
+if (key) { show(true); load().catch(handleErr); } else show(false);
+}
+</script>
+</body>
+</html>
